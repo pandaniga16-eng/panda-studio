@@ -8,6 +8,10 @@ let audioContext;
 let masterGain;
 let playing = false;
 let beatTimer = null;
+let playbackTimer = null;
+let recordingBlob = null;
+let recordingSource = null;
+let recordingBusy = false;
 let beatStep = 0;
 let sequencerPlaying = false;
 let tracks = [];
@@ -234,6 +238,7 @@ $("playBeats").addEventListener("click", async () => {
     return;
   }
 
+  stopPlayback();
   await initAudio();
   sequencerPlaying = true;
   beatStep = 0;
@@ -257,6 +262,7 @@ $("playBeats").addEventListener("click", async () => {
 function stopSequencer() {
   sequencerPlaying = false;
   clearInterval(beatTimer);
+  beatTimer = null;
   $("playBeats").textContent = "▶ Play Beats";
 }
 
@@ -375,8 +381,14 @@ $("addTrack").addEventListener("click", () => {
 
 async function startPlayback() {
   if (playing) return;
-
+  if (recordingBusy) { alert("Finish recording before playing."); return; }
+  stopSequencer();
   await initAudio();
+  let recordingBuffer = null;
+  if (recordingBlob) {
+    try { recordingBuffer = await audioContext.decodeAudioData(await recordingBlob.arrayBuffer()); }
+    catch (error) { alert("Cannot play this recording: " + error.message); return; }
+  }
 
   playing = true;
   beatStep = 0;
@@ -393,7 +405,14 @@ async function startPlayback() {
 
   const hasSolo = tracks.some(t => t.solo);
 
-  beatTimer = setInterval(() => {
+  if (recordingBuffer) {
+    recordingSource = audioContext.createBufferSource();
+    recordingSource.buffer = recordingBuffer;
+    recordingSource.connect(masterGain);
+    recordingSource.start();
+  }
+  const totalSteps = Math.max(128, recordingBuffer ? Math.ceil(recordingBuffer.duration * bpm * 4 / 60) : 0);
+  playbackTimer = setInterval(() => {
     const step = elapsedSteps % 16;
 
     // Drum pattern
@@ -436,7 +455,7 @@ async function startPlayback() {
 
     elapsedSteps++;
 
-    if (elapsedSteps >= 128) {
+    if (elapsedSteps >= totalSteps) {
       stopPlayback();
     }
 
@@ -445,7 +464,13 @@ async function startPlayback() {
 
 function stopPlayback() {
   playing = false;
-  clearInterval(beatTimer);
+  clearInterval(playbackTimer);
+  playbackTimer = null;
+  if (recordingSource) {
+    try { recordingSource.stop(); } catch (_) {}
+    recordingSource.disconnect();
+    recordingSource = null;
+  }
 
   $("playButton").textContent = "▶ PLAY";
   setStatus("READY");
@@ -472,79 +497,83 @@ $("masterVolume").addEventListener("input", event => {
 // MICROPHONE RECORDING
 // ======================================
 
+function showRecording(blob) {
+  if (recordingURL) URL.revokeObjectURL(recordingURL);
+  recordingURL = null;
+  const player = $("recordedAudio");
+  player.removeAttribute("src");
+  player.load();
+  if (!blob) {
+    $("recordStatus").textContent = "Microphone not recording.";
+    return;
+  }
+  recordingURL = URL.createObjectURL(blob);
+  player.src = recordingURL;
+  $("recordStatus").textContent = "Recording added at the start of the song. Save the project to keep it.";
+  const download = document.createElement("a");
+  download.href = recordingURL;
+  const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
+  download.download = "panda-recording." + ext;
+  download.textContent = " Download Recording";
+  download.style.color = "#bba3ff";
+  $("recordStatus").appendChild(download);
+}
+
 $("startRecording").addEventListener("click", async () => {
+  if (recordingBusy) return;
+  if (recordingBlob && !confirm("Replace your current recording? Save it first if you want to keep it.")) return;
+  recordingBusy = true;
+  $("startRecording").disabled = true;
   try {
-    if (!navigator.mediaDevices?.getUserMedia ||
-        !window.MediaRecorder) {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       throw new Error("Microphone recording is not supported here.");
     }
-
-    recordingStream = await navigator.mediaDevices.getUserMedia({
-      audio: true
-    });
-
-    recordedChunks = [];
-
-    const mimeType = MediaRecorder.isTypeSupported(
-      "audio/webm;codecs=opus"
-    ) ? "audio/webm;codecs=opus" : "";
-
-    mediaRecorder = new MediaRecorder(
-      recordingStream,
-      mimeType ? { mimeType } : {}
-    );
-
-    mediaRecorder.ondataavailable = event => {
-      if (event.data.size > 0) {
-        recordedChunks.push(event.data);
+    stopPlayback();
+    stopSequencer();
+    recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = [];
+    const preferred = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "";
+    const recorder = new MediaRecorder(recordingStream, preferred ? { mimeType: preferred } : {});
+    mediaRecorder = recorder;
+    recorder.ondataavailable = event => { if (event.data.size > 0) chunks.push(event.data); };
+    recorder.onstop = () => {
+      try {
+        const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+        if (!blob.size) throw new Error("No audio was captured. The previous recording was kept.");
+        recordingBlob = blob;
+        showRecording(recordingBlob);
+      } catch (error) {
+        $("recordStatus").textContent = "Recording error: " + error.message;
+      } finally {
+        if (recordingStream) recordingStream.getTracks().forEach(track => track.stop());
+        recordingStream = null;
+        recordingBusy = false;
+        $("startRecording").disabled = false;
+        $("stopRecording").disabled = true;
       }
     };
-
-    mediaRecorder.onstop = () => {
-      const blob = new Blob(recordedChunks, {
-        type: mediaRecorder.mimeType || "audio/webm"
-      });
-
-      if (recordingURL) URL.revokeObjectURL(recordingURL);
-
-      recordingURL = URL.createObjectURL(blob);
-      $("recordedAudio").src = recordingURL;
-
-      $("recordStatus").textContent =
-        "Recording complete. Play your recording above or download it.";
-
-      const download = document.createElement("a");
-      download.href = recordingURL;
-      download.download = "panda-recording.webm";
-      download.textContent = "Download Recording";
-      download.style.color = "#bba3ff";
-      download.style.display = "inline-block";
-      download.style.marginTop = "8px";
-
-      $("recordStatus").appendChild(download);
-
-      recordingStream.getTracks().forEach(track => track.stop());
-      recordingStream = null;
+    recorder.onerror = event => {
+      $("recordStatus").textContent = "Recording error: " + (event.error?.message || "Recording stopped unexpectedly.");
     };
-
-    mediaRecorder.start();
-
-    $("startRecording").disabled = true;
+    recorder.start();
     $("stopRecording").disabled = false;
     $("recordStatus").textContent = "● Recording...";
   } catch (error) {
-    $("recordStatus").textContent =
-      "Recording error: " + error.message;
+    if (recordingStream) recordingStream.getTracks().forEach(track => track.stop());
+    recordingStream = null;
+    recordingBusy = false;
+    $("startRecording").disabled = false;
+    $("stopRecording").disabled = true;
+    $("recordStatus").textContent = "Recording error: " + error.message;
   }
 });
 
 $("stopRecording").addEventListener("click", () => {
   if (mediaRecorder && mediaRecorder.state !== "inactive") {
+    $("stopRecording").disabled = true;
+    $("recordStatus").textContent = "Finishing recording...";
     mediaRecorder.stop();
   }
-
-  $("startRecording").disabled = false;
-  $("stopRecording").disabled = true;
 });
 
 // ======================================
@@ -561,63 +590,87 @@ function getProject() {
   };
 }
 
-function saveProject() {
-  try {
-    localStorage.setItem(
-      "pandaStudioProject",
-      JSON.stringify(getProject())
-    );
+function openProjectDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("pandaStudio", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("projects");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error("Storage is blocked by another tab."));
+  });
+}
 
+async function saveProject() {
+  if (recordingBusy) { alert("Finish recording before saving."); return; }
+  let db;
+  try {
+    db = await openProjectDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("projects", "readwrite");
+      tx.objectStore("projects").put({ project: getProject(), recording: recordingBlob }, "current");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("Save cancelled."));
+    });
     setStatus("PROJECT SAVED");
   } catch (error) {
     alert("Could not save project: " + error.message);
-  }
+  } finally { if (db) db.close(); }
 }
 
-function loadProject() {
-  const saved = localStorage.getItem("pandaStudioProject");
-
-  if (!saved) {
-    alert("No saved Panda Studio project was found.");
-    return;
-  }
-
+async function loadProject() {
+  if (recordingBusy) { alert("Finish recording before loading."); return; }
+  let db;
   try {
-    const project = JSON.parse(saved);
-
+    db = await openProjectDB();
+    let saved = await new Promise((resolve, reject) => {
+      const tx = db.transaction("projects", "readonly");
+      const request = tx.objectStore("projects").get("current");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    if (!saved) {
+      const legacy = localStorage.getItem("pandaStudioProject");
+      if (legacy) saved = { project: JSON.parse(legacy), recording: null };
+    }
+    if (!saved || !saved.project) { alert("No saved Panda Studio project was found."); return; }
+    const project = saved.project;
+    stopPlayback();
+    stopSequencer();
     $("projectName").value = project.name || "Untitled Project";
     $("bpm").value = project.bpm || 120;
-
-    tracks = Array.isArray(project.tracks) ?
-      project.tracks : [];
-
-    pattern = Array.isArray(project.pattern) ?
-      project.pattern : drumNames.map(() => Array(16).fill(false));
-
-    nextTrackId = project.nextTrackId ||
-      Math.max(0, ...tracks.map(t => t.id)) + 1;
-
+    tracks = Array.isArray(project.tracks) ? project.tracks : [];
+    pattern = Array.isArray(project.pattern) ? project.pattern : drumNames.map(() => Array(16).fill(false));
+    nextTrackId = project.nextTrackId || Math.max(0, ...tracks.map(t => t.id)) + 1;
+    recordingBlob = saved.recording instanceof Blob ? saved.recording : null;
+    showRecording(recordingBlob);
     renderTracks();
     createSequencer();
     setStatus("PROJECT LOADED");
-  } catch {
-    alert("The saved project could not be loaded.");
-  }
+  } catch (error) {
+    alert("The saved project could not be loaded: " + error.message);
+  } finally { if (db) db.close(); }
 }
 
 $("saveProject").addEventListener("click", saveProject);
 $("loadProject").addEventListener("click", loadProject);
 
-// Download project file
-$("saveProject").addEventListener("contextmenu", event => {
+// Project JSON includes the recording for safekeeping; Load restores the local save.
+$("saveProject").addEventListener("contextmenu", async event => {
   event.preventDefault();
-
-  const blob = new Blob(
-    [JSON.stringify(getProject(), null, 2)],
-    { type: "application/json" }
-  );
-
-  downloadBlob(blob, "panda-studio-project.json");
+  if (recordingBusy) { alert("Finish recording before downloading."); return; }
+  try {
+    const project = getProject();
+    if (recordingBlob) {
+      project.recordingDataURL = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(recordingBlob);
+      });
+    }
+    downloadBlob(new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }), "panda-studio-project.json");
+  } catch (error) { alert("Could not download project: " + error.message); }
 });
 
 // ======================================
@@ -625,6 +678,7 @@ $("saveProject").addEventListener("contextmenu", event => {
 // ======================================
 
 $("newProject").addEventListener("click", () => {
+  if (recordingBusy) { alert("Finish recording before starting a new project."); return; }
   if (!confirm("Start a new project? Unsaved changes will be lost.")) {
     return;
   }
@@ -634,6 +688,8 @@ $("newProject").addEventListener("click", () => {
 
   tracks = [];
   nextTrackId = 1;
+  recordingBlob = null;
+  showRecording(null);
   pattern = drumNames.map(() => Array(16).fill(false));
 
   $("projectName").value = "Untitled Project";
@@ -700,6 +756,7 @@ function encodeWAV(buffer) {
 }
 
 async function exportWAV() {
+  if (recordingBusy) { alert("Finish recording before exporting."); return; }
   const button = $("exportAudio");
   button.disabled = true;
   button.textContent = "Rendering...";
@@ -710,8 +767,14 @@ async function exportWAV() {
     ));
 
     const secondsPerBeat = 60 / bpm;
-    const totalSeconds = secondsPerBeat * 4 * 8 + 1;
     const sampleRate = 44100;
+    let recordedBuffer = null;
+    if (recordingBlob) {
+      const decoder = new OfflineAudioContext(1, 1, sampleRate);
+      try { recordedBuffer = await decoder.decodeAudioData(await recordingBlob.arrayBuffer()); }
+      catch (error) { throw new Error("This browser cannot decode the microphone recording. " + error.message); }
+    }
+    const totalSeconds = Math.max(secondsPerBeat * 4 * 8 + 1, recordedBuffer ? recordedBuffer.duration + 1 : 0);
 
     const offline = new OfflineAudioContext(
       2,
@@ -723,6 +786,12 @@ async function exportWAV() {
     master.gain.value =
       Number($("masterVolume").value) / 100;
     master.connect(offline.destination);
+    if (recordedBuffer) {
+      const source = offline.createBufferSource();
+      source.buffer = recordedBuffer;
+      source.connect(master);
+      source.start(0);
+    }
 
     function offlineNote(freq, start, duration, waveform, volume) {
       const osc = offline.createOscillator();
@@ -881,15 +950,16 @@ $("exportAudio").addEventListener("click", exportWAV);
 // ======================================
 
 $("openPiano").addEventListener("click", () => {
+  $("pianoPanel").hidden = false;
   $("pianoPanel").scrollIntoView({ behavior: "smooth" });
 });
 
 $("openDrums").addEventListener("click", () => {
+  $("drumPanel").hidden = false;
   $("drumPanel").scrollIntoView({ behavior: "smooth" });
 });
 
 $("recordButton").addEventListener("click", () => {
-  $("recording-panel");
   document.querySelector(".recording-panel").scrollIntoView({
     behavior: "smooth"
   });
@@ -898,7 +968,7 @@ $("recordButton").addEventListener("click", () => {
 document.querySelectorAll("[data-close]").forEach(button => {
   button.addEventListener("click", () => {
     const panel = $(button.dataset.close);
-    panel.hidden = !panel.hidden;
+    panel.hidden = true;
   });
 });
 
