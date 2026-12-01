@@ -136,6 +136,31 @@ button:disabled {
   padding: 4px 9px;
 }
 
+.loop-help {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+.loop-library {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.loop-button {
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 12px;
+}
+
+.loop-button:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+
 .tool-button {
   width: 100%;
   text-align: left;

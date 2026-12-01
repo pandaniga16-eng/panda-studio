@@ -375,6 +375,32 @@ $("addTrack").addEventListener("click", () => {
   addTrack("Synth");
 });
 
+// Original 16-step drum loops. Rows are kick, snare, hi-hat and clap.
+const drumLoops = {
+  afro:   [[0, 6, 10, 14], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14], [7, 15]],
+  hiphop: [[0, 7, 10], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14, 15], [12]],
+  dance:  [[0, 4, 8, 12], [4, 12], [2, 6, 10, 14], [4, 12]],
+  chill:  [[0, 10], [4, 12], [0, 4, 8, 12], [12]],
+  reggae: [[6, 14], [4, 12], [2, 6, 10, 14], [7, 15]]
+};
+
+document.querySelectorAll("[data-loop]").forEach(button => {
+  button.addEventListener("click", () => {
+    const loop = drumLoops[button.dataset.loop];
+    if (!loop) return;
+    const replacement = loop.map(steps => Array.from({ length: 16 }, (_, i) => steps.includes(i)));
+    const changed = JSON.stringify(replacement) !== JSON.stringify(pattern);
+    if (changed && pattern.some(row => row.some(Boolean)) &&
+        !confirm("Replace the current drum pattern with " + button.textContent + "? Save your project first to keep the current pattern.")) return;
+    pattern = replacement;
+    if (!tracks.some(track => track.type === "Drums")) addTrack("Drums");
+    createSequencer();
+    $("drumPanel").hidden = false;
+    $("drumPanel").scrollIntoView({ behavior: "smooth" });
+    setStatus(button.textContent.toUpperCase() + " LOOP READY");
+  });
+});
+
 // ======================================
 // TRANSPORT AND ARRANGEMENT PLAYBACK
 // ======================================
