@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10121a">
+  <title>Panda Studio | Music Production</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="panda">🐼</span>
+    <div>
+      <h1>PANDA STUDIO</h1>
+      <small>CREATE YOUR SOUND</small>
+    </div>
+  </div>
+
+  <input id="projectName" value="Untitled Project" aria-label="Project name">
+
+  <div class="top-actions">
+    <button id="newProject">New</button>
+    <button id="saveProject">Save</button>
+    <button id="loadProject">Load</button>
+    <button id="exportAudio" class="primary">Export WAV</button>
+  </div>
+</header>
+
+<main class="studio">
+
+  <aside class="sidebar">
+    <h3>STUDIO LIBRARY</h3>
+
+    <div class="library-item">
+      <span>🥁 Drum Machine</span>
+      <button data-add="Drums">+</button>
+    </div>
+    <div class="library-item">
+      <span>🎹 Synthesizer</span>
+      <button data-add="Synth">+</button>
+    </div>
+    <div class="library-item">
+      <span>🎸 Bass</span>
+      <button data-add="Bass">+</button>
+    </div>
+    <div class="library-item">
+      <span>🎤 Vocal Track</span>
+      <button data-add="Vocals">+</button>
+    </div>
+    <div class="library-item">
+      <span>🎧 Audio Track</span>
+      <button data-add="Audio">+</button>
+    </div>
+
+    <h3>SOUND TOOLS</h3>
+    <button class="tool-button" id="openPiano">🎹 Piano Keyboard</button>
+    <button class="tool-button" id="openDrums">🥁 Beat Sequencer</button>
+    <button class="tool-button" id="recordButton">🎙 Record Microphone</button>
+
+    <div class="sidebar-bottom">
+      <p>🐼 PANDA STUDIO</p>
+      <small>Make music without limits.</small>
+    </div>
+  </aside>
+
+  <section class="workspace">
+
+    <div class="transport">
+      <button id="playButton" class="play">▶ PLAY</button>
+      <button id="stopButton">■ STOP</button>
+
+      <div class="control">
+        <label for="bpm">BPM</label>
+        <input type="number" id="bpm" value="120" min="40" max="240">
+      </div>
+
+      <div class="control">
+        <label for="masterVolume">MASTER</label>
+        <input type="range" id="masterVolume" min="0" max="100" value="75">
+      </div>
+
+      <div id="status">● READY</div>
+    </div>
+
+    <div class="timeline-heading">
+      <div>
+        <h2>Music Arrangement</h2>
+        <p>Arrange your tracks and build your song.</p>
+      </div>
+      <button id="addTrack" class="primary">+ Add Track</button>
+    </div>
+
+    <div class="timeline-wrapper">
+      <div class="timeline">
+
+        <div class="ruler">
+          <div class="track-label">TRACKS</div>
+          <div class="bars" id="bars">
+            <span>1</span><span>2</span><span>3</span><span>4</span>
+            <span>5</span><span>6</span><span>7</span><span>8</span>
+          </div>
+        </div>
+
+        <div id="tracks"></div>
+
+      </div>
+    </div>
+
+    <div class="editor-grid">
+
+      <section class="panel" id="pianoPanel">
+        <div class="panel-heading">
+          <div>
+            <h3>🎹 Virtual Piano</h3>
+            <p>Play notes using your mouse or computer keyboard.</p>
+          </div>
+          <button class="close-panel" data-close="pianoPanel">×</button>
+        </div>
+
+        <div class="octave">
+          <span>C4</span><span>D4</span><span>E4</span>
+          <span>F4</span><span>G4</span><span>A4</span><span>B4</span>
+        </div>
+
+        <div class="piano" id="piano"></div>
+
+        <div class="instrument-controls">
+          <label>Instrument</label>
+          <select id="instrument">
+            <option value="sine">Soft Piano</option>
+            <option value="triangle">Warm Synth</option>
+            <option value="sawtooth">Lead Synth</option>
+            <option value="square">Retro Synth</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="panel" id="drumPanel">
+        <div class="panel-heading">
+          <div>
+            <h3>🥁 Beat Sequencer</h3>
+            <p>Build your own 16-step drum pattern.</p>
+          </div>
+          <button class="close-panel" data-close="drumPanel">×</button>
+        </div>
+
+        <div id="sequencer"></div>
+
+        <div class="sequencer-actions">
+          <button id="clearBeats">Clear Pattern</button>
+          <button id="playBeats" class="primary">▶ Play Beats</button>
+        </div>
+      </section>
+
+    </div>
+
+    <section class="panel recording-panel">
+      <div class="panel-heading">
+        <div>
+          <h3>🎙 Microphone Recording</h3>
+          <p>Record your voice or an external instrument.</p>
+        </div>
+      </div>
+
+      <div class="recording-controls">
+        <button id="startRecording" class="record">● Start Recording</button>
+        <button id="stopRecording" disabled>■ Stop Recording</button>
+        <audio id="recordedAudio" controls></audio>
+      </div>
+      <p id="recordStatus">Microphone not recording.</p>
+    </section>
+
+  </section>
+</main>
+
+<footer>
+  <span>🐼 PANDA STUDIO</span>
+  <span>Make beats. Record. Mix. Create.</span>
+  <span>Version 1.0</span>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
