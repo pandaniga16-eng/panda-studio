@@ -64,6 +64,16 @@
       <button class="loop-button" data-loop="reggae">Reggae Rhythm</button>
     </div>
 
+    <h3>MELODIC LOOPS</h3>
+    <p class="loop-help">Add a melody to its own track. It repeats for eight bars.</p>
+    <div class="loop-library" aria-label="Melodic loop presets">
+      <button class="loop-button" data-melody="bright">Bright Keys</button>
+      <button class="loop-button" data-melody="afro">Afro Melody</button>
+      <button class="loop-button" data-melody="dream">Dreamy Keys</button>
+      <button class="loop-button" data-melody="bass">Bass Bounce</button>
+      <button class="loop-button" data-melody="retro">Retro Arp</button>
+    </div>
+
     <h3>SOUND TOOLS</h3>
     <button class="tool-button" id="openPiano">🎹 Piano Keyboard</button>
     <button class="tool-button" id="openDrums">🥁 Beat Sequencer</button>
@@ -165,6 +175,22 @@
       </section>
 
     </div>
+
+    <section class="panel melody-panel" id="melodyPanel">
+      <div class="panel-heading"><div>
+        <h3>🎼 Melody Loop Editor</h3>
+        <p>Add a melodic loop from the library, then change its notes or sound here.</p>
+      </div></div>
+      <div class="melody-controls">
+        <label>Melody track <select id="melodyTrack" aria-label="Melody track"></select></label>
+        <label>Sound <select id="melodySound" aria-label="Melody sound">
+          <option value="sine">Soft</option><option value="triangle">Warm</option>
+          <option value="sawtooth">Lead</option><option value="square">Retro</option>
+        </select></label>
+      </div>
+      <div class="melody-steps" id="melodySteps"></div>
+      <p id="melodyEmpty" class="loop-help">Choose a melodic loop from the library to get started.</p>
+    </section>
 
     <section class="panel recording-panel">
       <div class="panel-heading">

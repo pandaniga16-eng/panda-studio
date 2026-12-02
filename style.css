@@ -161,6 +161,15 @@ button:disabled {
   outline-offset: 2px;
 }
 
+.melody-panel { margin-top: 14px; }
+.melody-controls { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.melody-controls label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.melody-controls select, .melody-step select { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 7px; max-width: 100%; }
+.melody-steps { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.melody-step { min-width: 0; display: grid; gap: 4px; color: var(--muted); font-size: 10px; }
+.melody-step select { width: 100%; padding: 6px 2px; }
+@media (max-width: 550px) { .melody-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
 .tool-button {
   width: 100%;
   text-align: left;

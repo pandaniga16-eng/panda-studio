@@ -16,6 +16,7 @@ let beatStep = 0;
 let sequencerPlaying = false;
 let tracks = [];
 let nextTrackId = 1;
+let melodyTrackId = null;
 let mediaRecorder = null;
 let recordedChunks = [];
 let recordingStream = null;
@@ -286,6 +287,7 @@ function addTrack(type = "Synth") {
 }
 
 function renderTracks() {
+  renderMelodyEditor();
   const container = $("tracks");
   container.innerHTML = "";
 
@@ -401,6 +403,101 @@ document.querySelectorAll("[data-loop]").forEach(button => {
   });
 });
 
+// Original one-bar melodic patterns, MIDI note numbers on 16 steps.
+const melodicLoops = {
+  bright: { name: "Bright Keys", wave: "triangle", notes: [60,null,64,null,67,null,72,null,71,null,67,null,64,null,62,null] },
+  afro:   { name: "Afro Melody", wave: "sine", notes: [60,null,64,67,null,null,69,null,67,null,64,62,null,null,67,null] },
+  dream:  { name: "Dreamy Keys", wave: "sine", notes: [69,null,null,null,72,null,76,null,74,null,null,null,72,null,67,null] },
+  bass:   { name: "Bass Bounce", wave: "sawtooth", notes: [48,null,null,48,null,55,null,null,57,null,55,null,52,null,55,null] },
+  retro:  { name: "Retro Arp", wave: "square", notes: [60,null,64,null,67,null,72,null,67,null,64,null,62,null,67,null] }
+};
+
+function renderMelodyEditor() {
+  const available = tracks.filter(t => t.type === "Melody" && Array.isArray(t.melody));
+  if (!available.some(t => t.id === melodyTrackId)) melodyTrackId = available[0]?.id ?? null;
+  const track = available.find(t => t.id === melodyTrackId);
+  const chooser = $("melodyTrack");
+  chooser.replaceChildren();
+  available.forEach(t => {
+    const option = document.createElement("option");
+    option.value = t.id;
+    option.textContent = t.name;
+    chooser.appendChild(option);
+  });
+  chooser.disabled = !track;
+  $("melodySound").disabled = !track;
+  $("melodyEmpty").hidden = !!track;
+  $("melodySteps").replaceChildren();
+  if (!track) return;
+  chooser.value = String(track.id);
+  $("melodySound").value = track.waveform || "triangle";
+  for (let step = 0; step < 16; step++) {
+    const label = document.createElement("label");
+    label.className = "melody-step";
+    label.append("Step " + (step + 1));
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Melody step " + (step + 1));
+    const rest = document.createElement("option");
+    rest.value = "";
+    rest.textContent = "Rest";
+    select.appendChild(rest);
+    const names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+    for (let midi = 36; midi <= 84; midi++) {
+      const option = document.createElement("option");
+      option.value = String(midi);
+      option.textContent = names[midi % 12] + (Math.floor(midi / 12) - 1);
+      select.appendChild(option);
+    }
+    select.value = track.melody[step] == null ? "" : String(track.melody[step]);
+    select.addEventListener("change", () => {
+      track.melody[step] = select.value === "" ? null : Number(select.value);
+    });
+    label.appendChild(select);
+    $("melodySteps").appendChild(label);
+  }
+}
+
+$("melodyTrack").addEventListener("change", event => {
+  melodyTrackId = Number(event.target.value);
+  renderMelodyEditor();
+});
+$("melodySound").addEventListener("change", event => {
+  const track = tracks.find(t => t.id === melodyTrackId && t.type === "Melody");
+  if (track) track.waveform = event.target.value;
+});
+
+document.querySelectorAll("[data-melody]").forEach(button => {
+  button.addEventListener("click", () => {
+    const preset = melodicLoops[button.dataset.melody];
+    if (!preset) return;
+    const track = {
+      id: nextTrackId++, name: preset.name, type: "Melody", muted: false,
+      solo: false, volume: 0.75, clips: [{ start: 1, length: 8 }],
+      melody: [...preset.notes], waveform: preset.wave
+    };
+    tracks.push(track);
+    melodyTrackId = track.id;
+    renderTracks();
+    $("melodyPanel").scrollIntoView({ behavior: "smooth" });
+    setStatus(preset.name.toUpperCase() + " ADDED");
+  });
+});
+
+function playMelodyNote(midi, duration, waveform, volume) {
+  const now = audioContext.currentTime;
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  oscillator.type = waveform || "triangle";
+  oscillator.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.18 * volume, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  oscillator.connect(gain);
+  gain.connect(masterGain);
+  oscillator.start(now);
+  oscillator.stop(now + duration + 0.03);
+}
+
 // ======================================
 // TRANSPORT AND ARRANGEMENT PLAYBACK
 // ======================================
@@ -429,8 +526,6 @@ async function startPlayback() {
   const interval = 60000 / bpm / 4;
   let elapsedSteps = 0;
 
-  const hasSolo = tracks.some(t => t.solo);
-
   if (recordingBuffer) {
     recordingSource = audioContext.createBufferSource();
     recordingSource.buffer = recordingBuffer;
@@ -439,6 +534,7 @@ async function startPlayback() {
   }
   const totalSteps = Math.max(128, recordingBuffer ? Math.ceil(recordingBuffer.duration * bpm * 4 / 60) : 0);
   playbackTimer = setInterval(() => {
+    const hasSolo = tracks.some(t => t.solo);
     const step = elapsedSteps % 16;
 
     // Drum pattern
@@ -467,6 +563,11 @@ async function startPlayback() {
       });
 
       if (!active) return;
+
+      if (track.type === "Melody" && Array.isArray(track.melody)) {
+        const midi = track.melody[step];
+        if (midi != null) playMelodyNote(midi, interval / 1000 * 1.6, track.waveform, track.volume);
+      }
 
       if (track.type === "Synth") {
         if (step % 4 === 0) {
@@ -922,7 +1023,12 @@ async function exportWAV() {
           step < (clip.start - 1 + clip.length) * 16
         );
 
-        if (!active || localStep % 4 !== 0) return;
+        if (!active) return;
+        if (track.type === "Melody" && Array.isArray(track.melody)) {
+          const midi = track.melody[localStep];
+          if (midi != null) offlineNote(440 * Math.pow(2, (midi - 69) / 12), time, secondsPerBeat / 4 * 1.6, track.waveform || "triangle", 0.18 * track.volume);
+        }
+        if (localStep % 4 !== 0) return;
 
         if (track.type === "Synth") {
           offlineNote(
