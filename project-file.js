@@ -69,3 +69,54 @@
   root.PandaProjectFiles = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
+
+if (typeof window !== "undefined") window.addEventListener("DOMContentLoaded", () => {
+// Portable project files work on desktop and touch devices, and preserve mic audio.
+$("downloadProject").addEventListener("click", async () => {
+  if (recordingBusy) { alert("Finish recording before downloading."); return; }
+  try {
+    const json = await PandaProjectFiles.serializeProjectFile(getProject(), recordingBlob);
+    const filename = ($("projectName").value || "panda-studio-project")
+      .replace(/[^a-z0-9-_]/gi, "_") + ".json";
+    downloadBlob(new Blob([json], { type: "application/json" }), filename);
+    setStatus("PROJECT DOWNLOADED");
+  } catch (error) { alert("Could not download project: " + error.message); }
+});
+
+$("importProject").addEventListener("click", () => $("projectFile").click());
+$("projectFile").addEventListener("change", async event => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  if (recordingBusy) {
+    alert("Finish recording before importing a project.");
+    event.target.value = "";
+    return;
+  }
+  if (!confirm("Replace the current project with this file? Unsaved changes will be lost.")) {
+    event.target.value = "";
+    return;
+  }
+  try {
+    const imported = PandaProjectFiles.parseProjectFile(await file.text());
+    const project = imported.project;
+    stopPlayback();
+    stopSequencer();
+    $("projectName").value = project.name || "Untitled Project";
+    $("bpm").value = project.bpm || 120;
+    tracks = project.tracks;
+    pattern = project.pattern;
+    nextTrackId = project.nextTrackId || Math.max(0, ...tracks.map(t => t.id)) + 1;
+    recordingBlob = imported.recording;
+    showRecording(recordingBlob);
+    renderTracks();
+    createSequencer();
+    setStatus("PROJECT IMPORTED — SAVE TO KEEP");
+  } catch (error) {
+    alert("Could not import project: " + error.message);
+  } finally {
+    event.target.value = "";
+  }
+});
+
+
+});
