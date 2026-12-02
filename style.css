@@ -156,6 +156,14 @@ button:disabled {
   font-size: 12px;
 }
 
+.more-loops summary {
+  cursor: pointer;
+  color: var(--purple);
+  font-size: 12px;
+  padding: 7px 0;
+}
+.extra-loops { margin-top: 4px; margin-bottom: 0; }
+
 .loop-button:focus-visible {
   outline: 2px solid var(--purple);
   outline-offset: 2px;

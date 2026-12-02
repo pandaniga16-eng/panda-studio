@@ -383,7 +383,15 @@ const drumLoops = {
   hiphop: [[0, 7, 10], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14, 15], [12]],
   dance:  [[0, 4, 8, 12], [4, 12], [2, 6, 10, 14], [4, 12]],
   chill:  [[0, 10], [4, 12], [0, 4, 8, 12], [12]],
-  reggae: [[6, 14], [4, 12], [2, 6, 10, 14], [7, 15]]
+  reggae: [[6, 14], [4, 12], [2, 6, 10, 14], [7, 15]],
+  afro2: [[0, 3, 6, 10, 14], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14], [3, 7, 11, 15]],
+  piano: [[0, 6, 10], [4, 12], [0, 3, 6, 8, 11, 14], [4, 12, 15]],
+  dancehall: [[0, 3, 10], [4, 12], [2, 6, 10, 14], [7, 15]],
+  trap: [[0, 7, 10, 15], [8], [0, 2, 4, 5, 6, 8, 10, 11, 12, 14, 15], [8]],
+  house: [[0, 4, 8, 12], [4, 12], [2, 6, 10, 14], [7, 12, 15]],
+  rnb: [[0, 6, 11], [4, 12], [0, 2, 5, 6, 8, 10, 13, 14], [12]],
+  rock: [[0, 8, 10], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14], [4, 12]],
+  bongo: [[0, 3, 8, 11], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14], [6, 14]]
 };
 
 document.querySelectorAll("[data-loop]").forEach(button => {
@@ -409,7 +417,15 @@ const melodicLoops = {
   afro:   { name: "Afro Melody", wave: "sine", notes: [60,null,64,67,null,null,69,null,67,null,64,62,null,null,67,null] },
   dream:  { name: "Dreamy Keys", wave: "sine", notes: [69,null,null,null,72,null,76,null,74,null,null,null,72,null,67,null] },
   bass:   { name: "Bass Bounce", wave: "sawtooth", notes: [48,null,null,48,null,55,null,null,57,null,55,null,52,null,55,null] },
-  retro:  { name: "Retro Arp", wave: "square", notes: [60,null,64,null,67,null,72,null,67,null,64,null,62,null,67,null] }
+  retro:  { name: "Retro Arp", wave: "square", notes: [60,null,64,null,67,null,72,null,67,null,64,null,62,null,67,null] },
+  sunrise: { name: "Afro Sunrise", wave: "triangle", notes: [64,null,67,69,null,67,null,64,62,null,64,null,67,null,72,null] },
+  moonlight: { name: "Moonlight Keys", wave: "sine", notes: [69,null,72,null,76,null,null,74,72,null,71,null,69,null,64,null] },
+  mellow: { name: "Mellow Piano", wave: "triangle", notes: [60,null,null,64,67,null,64,null,62,null,null,65,69,null,67,null] },
+  highlife: { name: "Highlife Lead", wave: "triangle", notes: [67,null,69,72,null,69,67,null,64,67,null,69,72,null,67,null] },
+  nightbass: { name: "Night Bass", wave: "sine", notes: [45,null,null,45,52,null,55,null,53,null,null,52,48,null,52,null] },
+  bells: { name: "Soft Bells", wave: "sine", notes: [72,null,76,null,null,79,null,76,74,null,null,72,null,69,null,67] },
+  arpeggio: { name: "Dance Arp", wave: "sawtooth", notes: [60,64,67,72,67,64,67,72,62,65,69,74,69,65,69,74] },
+  soul: { name: "Soul Melody", wave: "triangle", notes: [64,null,67,null,69,null,67,64,62,null,60,null,62,64,null,67] }
 };
 
 function renderMelodyEditor() {
