@@ -69,7 +69,27 @@
     return { peakBefore: peak, peakAfter, gain, targetDbfs: TARGET_PEAK_DBFS };
   }
 
-  const api = { TARGET_PEAK_DBFS, MAX_MAKEUP_DB, configureMasterCompressor, normalizePeak };
+  async function processBuffer(buffer) {
+    if (!buffer || !Number.isInteger(buffer.numberOfChannels) ||
+        buffer.numberOfChannels < 1 || !Number.isInteger(buffer.length) ||
+        buffer.length < 1 || !Number.isFinite(buffer.sampleRate)) {
+      throw new TypeError("A valid rendered audio buffer is required.");
+    }
+    const OfflineContext = root.OfflineAudioContext || root.webkitOfflineAudioContext;
+    if (!OfflineContext) throw new Error("Offline audio mastering is not supported in this browser.");
+    const offline = new OfflineContext(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+    const source = offline.createBufferSource();
+    source.buffer = buffer;
+    const compressor = configureMasterCompressor(offline.createDynamicsCompressor());
+    source.connect(compressor);
+    compressor.connect(offline.destination);
+    source.start(0);
+    const mastered = await offline.startRendering();
+    normalizePeak(mastered);
+    return mastered;
+  }
+
+  const api = { TARGET_PEAK_DBFS, MAX_MAKEUP_DB, configureMasterCompressor, normalizePeak, processBuffer };
   root.PandaMastering = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
