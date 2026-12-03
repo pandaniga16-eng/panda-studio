@@ -27,7 +27,14 @@
     <button id="downloadProject">Download Project</button>
     <button id="importProject">Import Project</button>
     <input id="projectFile" type="file" accept="application/json,.json" hidden>
-    <button id="exportAudio" class="primary">Export WAV</button>
+    <div class="export-controls">
+      <label class="mastering-toggle" title="Applies to WAV export only; live playback is unchanged.">
+        <input id="autoMaster" type="checkbox" checked aria-describedby="masteringHelp">
+        <span>Auto-master WAV</span>
+      </label>
+      <small id="masteringHelp" class="mastering-help">Gentle compression; -1 dBFS peak ceiling. WAV only.</small>
+      <button id="exportAudio" class="primary">Export WAV</button>
+    </div>
   </div>
 </header>
 
@@ -246,5 +253,7 @@
 
 <script src="project-file.js"></script>
 <script src="script.js"></script>
+<script src="mastering.js"></script>
+<script src="mastering-integration.js"></script>
 </body>
 </html>
