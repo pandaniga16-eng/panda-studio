@@ -96,7 +96,43 @@ button:disabled {
 .top-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 7px;
+}
+
+.export-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.mastering-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mastering-toggle input {
+  accent-color: var(--purple);
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+
+.mastering-toggle input:disabled {
+  cursor: not-allowed;
+}
+
+.mastering-help {
+  color: var(--muted);
+  font-size: 10px;
+  max-width: 150px;
+  line-height: 1.25;
 }
 
 .studio {
